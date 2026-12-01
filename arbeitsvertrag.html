@@ -94,6 +94,7 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600;margin:10px 0
       <option value="vollzeit">Vollzeit</option>
       <option value="teilzeit" selected>Teilzeit</option>
       <option value="minijob">Minijob (geringfügig, bis 603 €/Monat)</option>
+      <option value="abruf">Arbeit auf Abruf (§ 12 TzBfG)</option>
     </select><span class="hint" id="artHint"></span></label>
 
     <h2>Beginn und Lohn</h2>
@@ -164,13 +165,14 @@ const ibanFmt=s=>s.replace(/\s/g,"").toUpperCase().replace(/(.{4})/g,"$1 ").trim
 function render(){
   const a=v("anrede"),name=[v("vorname"),v("nachname")].filter(Boolean).join(" "),voll=(a?a+" ":"")+name;
   const beg=v("beginn"),lohn=num(v("lohn")),min=milo(beg),std=num(v("std"))||20,tage=+v("tage")||5,urlaub=tage*4;
-  const art=v("art"),ART={vollzeit:"Vollzeit",teilzeit:"Teilzeit",minijob:"geringfügige Beschäftigung (Minijob)"}[art];
+  const art=v("art"),ART={vollzeit:"Vollzeit",teilzeit:"Teilzeit",minijob:"geringfügige Beschäftigung (Minijob)",abruf:"Teilzeit – Arbeit auf Abruf (§ 12 TzBfG)"}[art];
   const mon=Math.round(std*13/3*100)/100, monLohn=isNaN(lohn)?NaN:Math.round(mon*lohn*100)/100, grenze=miniGrenze(beg);
   $("artHint").className="hint";
   if(art==="minijob"){const maxStd=Math.floor(grenze/(isNaN(lohn)?min:lohn)/(13/3)*2)/2;
     $("artHint").textContent=`Minijob-Grenze ${eur(grenze)}/Monat → höchstens ca. ${String(maxStd).replace(".",",")} Std./Woche bei diesem Lohn. Ca. Monatslohn: ${isNaN(monLohn)?"–":eur(monLohn)}`;
     if(!isNaN(monLohn)&&monLohn>grenze){$("artHint").textContent+=" – ÜBER der Minijob-Grenze!";$("artHint").className="hint bad";}}
   else if(art==="vollzeit"){$("artHint").textContent=std<35?"Vollzeit meist 38–40 Std./Woche":"";}
+  else if(art==="abruf"){const mx=Math.round(std*1.25*100)/100;$("artHint").textContent=`Wochenstunden = Mindestarbeitszeit. Abrufbar höchstens ${String(mx).replace(".",",")} Std./Woche (+25 %). Ca. Monatslohn: ${isNaN(monLohn)?"–":eur(monLohn)+" bis "+eur(Math.round(monLohn*1.25*100)/100)}`;}
   else $("artHint").textContent=std>=35?"Bei 35+ Std. eher Vollzeit wählen":"Teilzeit nach Teilzeit- und Befristungsgesetz (TzBfG)";
   const ende=beg?(()=>{const d=new Date(beg);d.setMonth(d.getMonth()+6);d.setDate(d.getDate()-1);return d.toISOString().slice(0,10);})():"";
   // Prüfungen
@@ -181,14 +183,14 @@ function render(){
   const st=v("steuerid").replace(/\s/g,"");$("stHint").textContent=st?(/^\d{11}$/.test(st)?"":"Steuer-ID muss 11 Ziffern haben"):"";$("stHint").className="hint bad";
   const adr=[v("strasse"),[v("plz"),v("ort")].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const lohnTxt=isNaN(lohn)?fill("",eur(min)):fill(eur(lohn));
-  const SUBT={vollzeit:"(Vollzeit / Stundenbasis)",teilzeit:"(Teilzeit / Stundenbasis)",minijob:"(Minijob / Stundenbasis)"}[art];
+  const SUBT={vollzeit:"(Vollzeit / Stundenbasis)",teilzeit:"(Teilzeit / Stundenbasis)",minijob:"(Minijob / Stundenbasis)",abruf:"(Arbeit auf Abruf / Stundenbasis)"}[art];
   const LH=cls=>`<div class="lh ${cls}"><div class="tag">Transport, Export, Import, Dienstleistungen, Beratung, Spendenweitergabe<br>an bedürftige Personen und soziale Einrichtungen</div>
     <div class="co"><img src="${LOGO}" alt="N&amp;S Transport">N&amp;S Transport GbR<br>Nader Tavana<br>Ottostraße 18<br>31137 Hildesheim${[v("fTel"),v("fTel2"),v("fTel3")].filter(Boolean).map(t=>"<br>"+esc(t)).join("")}<br>${esc(v("fMail"))}</div></div>`;
   const LF=cls=>`<div class="lf ${cls}">Bankverbindung:<br>Kontoinhaber: ${esc(v("fInh"))}<br>${esc(v("fBank"))}${v("fIban")?" IBAN: "+esc(ibanFmt(v("fIban"))):""}${v("fBic")?" &nbsp; BIC: "+esc(v("fBic")):""}<br>Geschäftsführer: Nader Tavana${v("fStnr")?" Steuer Nr.: "+esc(v("fStnr")):""}${v("fUst")?" &nbsp; UST-ID Nr.: "+esc(v("fUst")):""}</div>`;
   $("doc").innerHTML=LH("inline")+LH("fixed")+LF("fixed")+`<table class="pagetbl"><thead><tr><td><div class="sp-h"></div></td></tr></thead><tfoot><tr><td><div class="sp-f"></div></td></tr></tfoot><tbody><tr><td>
 <div class="title"><b>Arbeitsvertrag</b><span>${SUBT}</span></div>
 <table style="width:auto;margin:0 0 4mm auto;border-collapse:collapse;font-size:10.5pt"><tr><td style="padding:0 6mm 0 0">Datum:</td><td>${fill(de(v("vdat")),"__.__.____")}</td></tr><tr><td style="padding:0 6mm 0 0">Vertragsnummer:</td><td>${fill(v("vnr"),"NS-DR-___")}</td></tr></table>
-<p style="text-align:center;margin-top:2mm">${art==="minijob"?"für eine geringfügige Beschäftigung (Minijob) nach § 8 Abs. 1 Nr. 1 SGB IV":art==="teilzeit"?"für eine Teilzeitbeschäftigung":"für eine Vollzeitbeschäftigung"}<br>als Kurier- und Auslieferungsfahrer</p>
+<p style="text-align:center;margin-top:2mm">${art==="minijob"?"für eine geringfügige Beschäftigung (Minijob) nach § 8 Abs. 1 Nr. 1 SGB IV":art==="teilzeit"?"für eine Teilzeitbeschäftigung":art==="abruf"?"für eine Teilzeitbeschäftigung mit Arbeit auf Abruf nach § 12 TzBfG":"für eine Vollzeitbeschäftigung"}<br>als Kurier- und Auslieferungsfahrer</p>
 <p>Zwischen</p>
 <div class="parties">
   <div><b>N&amp;S Transport GbR</b><br>Ottostraße 18, 31137 Hildesheim<br>vertreten durch die Gesellschafter<br>Nader Tavana und Maryam Shahbazi<br><i>– nachfolgend „Arbeitgeber“ –</i></div>
@@ -205,8 +207,9 @@ function render(){
 <li>Arbeitsort ist der Betriebssitz in Hildesheim. Die Touren werden im Raum Hildesheim und Hannover gefahren. Der Arbeitgeber kann dem Arbeitnehmer im Rahmen des Direktionsrechts (§ 106 GewO) andere zumutbare Touren und gleichwertige Tätigkeiten zuweisen.</li></ol>
 
 <h3>§ 3 Arbeitszeit</h3>
-<ol><li>Der Arbeitnehmer wird in ${art==="vollzeit"?"<b>Vollzeit</b>":art==="teilzeit"?"<b>Teilzeit</b> (§ 2 TzBfG)":"einer <b>geringfügigen Beschäftigung (Minijob)</b>"} beschäftigt. Die regelmäßige wöchentliche Arbeitszeit beträgt <b>${esc(String(std).replace(".",","))} Stunden</b>, verteilt auf in der Regel <b>${tage} Arbeitstage</b> pro Woche.${art==="minijob"?` Die Arbeitszeit wird so bemessen, dass das Arbeitsentgelt die Geringfügigkeitsgrenze (derzeit ${eur(grenze)} monatlich im Jahresdurchschnitt) nicht übersteigt.`:""}</li>
-<li>Beginn und Ende der täglichen Arbeitszeit richten sich nach dem Tourenplan des Arbeitgebers, der dem Arbeitnehmer mindestens vier Tage im Voraus mitgeteilt wird. Die Arbeitszeit kann auch in den Abendstunden liegen.${v("samstag")?" Der Arbeitnehmer ist verpflichtet, im rotierenden Wechsel auch an Samstagen zu arbeiten.":""}</li>
+<ol>${art==="abruf"?`<li>Der Arbeitnehmer wird in Teilzeit mit <b>Arbeit auf Abruf</b> nach § 12 TzBfG beschäftigt. Er erbringt seine Arbeitsleistung entsprechend dem Arbeitsanfall. Die wöchentliche <b>Mindestarbeitszeit beträgt ${esc(String(std).replace(".",","))} Stunden</b>, in der Regel verteilt auf bis zu ${tage} Arbeitstage pro Woche.</li>
+<li>Der Arbeitgeber darf über die Mindestarbeitszeit hinaus bis zu 25 % zusätzlich abrufen, also höchstens <b>${esc(String(Math.round(std*1.25*100)/100).replace(".",","))} Stunden</b> pro Woche (§ 12 Abs. 2 TzBfG). Die Lage der Arbeitszeit teilt der Arbeitgeber jeweils <b>mindestens vier Tage im Voraus</b> mit (§ 12 Abs. 3 TzBfG); bei kürzerer Ankündigung ist der Arbeitnehmer nicht zur Arbeitsleistung verpflichtet. Je Abruf wird der Arbeitnehmer für mindestens drei aufeinanderfolgende Stunden in Anspruch genommen.${v("samstag")?" Der Abruf kann im rotierenden Wechsel auch Samstage umfassen.":""}</li>`:`<li>Der Arbeitnehmer wird in ${art==="vollzeit"?"<b>Vollzeit</b>":art==="teilzeit"?"<b>Teilzeit</b> (§ 2 TzBfG)":"einer <b>geringfügigen Beschäftigung (Minijob)</b>"} beschäftigt. Die regelmäßige wöchentliche Arbeitszeit beträgt <b>${esc(String(std).replace(".",","))} Stunden</b>, verteilt auf in der Regel <b>${tage} Arbeitstage</b> pro Woche.${art==="minijob"?` Die Arbeitszeit wird so bemessen, dass das Arbeitsentgelt die Geringfügigkeitsgrenze (derzeit ${eur(grenze)} monatlich im Jahresdurchschnitt) nicht übersteigt.`:""}</li>
+<li>Beginn und Ende der täglichen Arbeitszeit richten sich nach dem Tourenplan des Arbeitgebers, der dem Arbeitnehmer mindestens vier Tage im Voraus mitgeteilt wird. Die Arbeitszeit kann auch in den Abendstunden liegen.${v("samstag")?" Der Arbeitnehmer ist verpflichtet, im rotierenden Wechsel auch an Samstagen zu arbeiten.":""}</li>`}
 <li>Die Ruhepausen richten sich nach § 4 ArbZG (bei mehr als 6 Stunden mindestens 30 Minuten, bei mehr als 9 Stunden mindestens 45 Minuten). Zwischen zwei Arbeitstagen liegt eine ununterbrochene Ruhezeit von mindestens 11 Stunden (§ 5 ArbZG).</li>
 <li>Überstunden leistet der Arbeitnehmer nur auf Anordnung des Arbeitgebers im gesetzlich zulässigen Rahmen. Sie werden mit dem vereinbarten Stundenlohn vergütet oder durch Freizeit ausgeglichen.</li>
 <li>Die Arbeitszeit wird täglich dokumentiert (Beginn, Ende, Pausen; § 17 MiLoG).</li></ol>
@@ -214,6 +217,7 @@ function render(){
 <h3>§ 4 Vergütung</h3>
 <ol><li>Der Arbeitnehmer erhält einen Stundenlohn von ${lohnTxt} brutto. Der Lohn beträgt mindestens den gesetzlichen Mindestlohn in seiner jeweils gültigen Höhe (derzeit ${eur(min)}${beg&&beg<"2027-01-01"?", ab 01.01.2027: 14,60 €":""}); Erhöhungen des Mindestlohns gelten automatisch.</li>
 <li>Die Vergütung wird monatlich nach den tatsächlich geleisteten Stunden abgerechnet und jeweils in der Zeit vom 11. bis 15. des Folgemonats auf das vom Arbeitnehmer angegebene Konto (Anlage) überwiesen.</li>
+${art==="abruf"?`<li>Für die Entgeltfortzahlung im Krankheitsfall und an gesetzlichen Feiertagen ist die durchschnittliche Arbeitszeit der letzten drei Monate vor Beginn der Arbeitsunfähigkeit bzw. vor dem Feiertag maßgebend (§ 12 Abs. 4 und 5 TzBfG).</li>`:""}
 ${art==="minijob"?`<li>Es handelt sich um eine geringfügig entlohnte Beschäftigung nach § 8 Abs. 1 Nr. 1 SGB IV. Der Arbeitgeber meldet die Beschäftigung bei der Minijob-Zentrale an und trägt die Pauschalbeiträge zur Kranken- und Rentenversicherung sowie die Pauschalsteuer von 2 %. Der Arbeitnehmer ist in der Rentenversicherung versicherungspflichtig und trägt den Differenzbetrag zum vollen Rentenversicherungsbeitrag, sofern er sich nicht schriftlich davon befreien lässt.</li>
 <li>Der Arbeitnehmer versichert, keine weiteren geringfügigen Beschäftigungen auszuüben bzw. diese vollständig angegeben zu haben, und teilt die Aufnahme jeder weiteren Beschäftigung unverzüglich mit, da mehrere Beschäftigungen zusammengerechnet werden können.</li></ol>`:`<li>Das Arbeitsverhältnis ist sozialversicherungspflichtig. Steuern und Sozialversicherungsbeiträge werden nach den gesetzlichen Vorschriften einbehalten und abgeführt.</li></ol>`}
 
@@ -314,6 +318,7 @@ window.addEventListener("afterprint",()=>{const m=v("vnr").match(/(\d+)\s*$/);if
 $("art").addEventListener("change",()=>{const a=v("art");
   if(a==="vollzeit"){$("std").value="40";$("tage").value="5";}
   else if(a==="teilzeit"){if(+$("std").value>=35||+$("std").value<=10)$("std").value="20";}
+  else if(a==="abruf"){if(+$("std").value>=35)$("std").value="20";}
   else{const l=num(v("lohn"))||milo(v("beginn"));$("std").value=String(Math.floor(miniGrenze(v("beginn"))/l/(13/3)*2)/2);}
   render();});
 // Lohn vorschlagen: Mindestlohn zum Beginn
