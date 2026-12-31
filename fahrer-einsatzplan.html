@@ -500,24 +500,26 @@ function renderOverview(rows){const dr=$("flDriver").value,box=$("overview");
       return {d,r,wk,sa,days:new Set(r.filter(x=>x.type==="Tour").map(x=>x.date)).size,
         u:r.filter(x=>x.type==="Urlaub").length,k:r.filter(x=>x.type==="Krank").length};}).filter(o=>o.r.length);
     box.innerHTML=list.length?`<table class="ov"><thead><tr><th>Fahrer</th><th>Touren Montag bis Freitag</th><th>Std. Mo–Fr</th><th>Touren Samstag</th><th>Std. Sa</th><th>Gesamt</th><th style="color:#0e7c66">Noweda</th><th style="color:#2b6cb0">Alliance</th><th>Lohn</th><th>Abzüge</th><th>Auszahlung</th><th>Tage</th><th>U</th><th>K</th></tr></thead><tbody>
-      ${list.map(o=>`<tr class="pick" onclick="pickDriver('${o.d.id}')"><td><b>${esc(full(o.d))}</b></td><td class="wrap">${tags(o.wk)}</td><td>${fmtH(hsum(o.wk))}</td><td class="wrap">${tags(o.sa)||'<span class="times">–</span>'}</td><td>${o.sa.length?fmtH(hsum(o.sa)):""}</td><td><b>${fmtH(hsum(o.r))}</b></td><td>${hK(o.r,"Noweda")?fmtH(hK(o.r,"Noweda")):""}</td><td>${hK(o.r,"Alliance")?fmtH(hK(o.r,"Alliance")):""}</td><td>${eur(lohn(hsum(o.r)))}</td><td>${abzSum(o.r)?"−"+euro(abzSum(o.r)):""}</td><td>${rate()?`<b>${euro(lohn(hsum(o.r))-abzSum(o.r))}</b>`:""}</td><td>${o.days}</td><td>${o.u||""}</td><td>${o.k||""}</td></tr>`).join("")}
+      ${list.map(o=>`<tr class="pick" onclick="pickDriver('${o.d.id}')"><td><b>${esc(full(o.d))}</b></td><td class="wrap">${tags(o.wk)}</td><td>${fmtH(hsum(o.wk))}</td><td class="wrap">${tags(o.sa)||'<span class="times">–</span>'}</td><td>${o.sa.length?fmtH(hsum(o.sa)):""}</td><td><b>${fmtH(hsum(o.r))}</b></td><td>${hK(o.r,"Noweda")?fmtH(hK(o.r,"Noweda")):""}</td><td>${hK(o.r,"Alliance")?fmtH(hK(o.r,"Alliance")):""}</td><td>${o.d.inhaber?"Inhaber":eur(lohn(hsum(o.r)))}</td><td>${abzSum(o.r)?"−"+euro(abzSum(o.r)):""}</td><td>${rate()&&!o.d.inhaber?`<b>${euro(lohn(hsum(o.r))-abzSum(o.r))}</b>`:""}</td><td>${o.days}</td><td>${o.u||""}</td><td>${o.k||""}</td></tr>`).join("")}
       </tbody></table><div class="sub" style="margin-top:4px">Fahrer antippen für seine Tage im Einzelnen. U = Urlaubstage, K = Krankheitstage. ${kb("Noweda")} ${kb("Alliance")} = Auftraggeber der Tour.</div>`:'<div class="empty">In diesem Monat ist noch nichts eingetragen.</div>';
     return;}
   const rAll=rows.filter(x=>x.driver===dr),r=rAll.filter(x=>!isAbz(x)),ab=rAll.filter(isAbz);
   const abzTable=()=>!ab.length?"":`<h2 style="margin-top:12px;color:var(--krank)">Abzüge / Strafen</h2><table class="ov"><thead><tr><th></th><th>Datum</th><th>Grund</th><th>Notiz</th><th>Betrag</th></tr></thead><tbody>
     ${ab.map(x=>`<tr><td><button class="small" onclick="delEntry('${x.id}')">Löschen</button></td><td>${de(x.date)}</td><td>${esc(x.tour)}</td><td>${esc(x.note)}</td><td>−${euro(x.amount)}</td></tr>`).join("")}
     <tr><td colspan="4" style="text-align:right"><b>Summe Abzüge</b></td><td><b>−${euro(abzSum(ab))}</b></td></tr>
-    ${rate()?`<tr><td colspan="4" style="text-align:right"><b>Lohn nach Abzug</b> (${euro(lohn(r.reduce((s,x)=>s+entH(x),0)))} − ${euro(abzSum(ab))})</td><td><b>${euro(lohn(r.reduce((s,x)=>s+entH(x),0))-abzSum(ab))}</b></td></tr>`:""}</tbody></table>`;
+    ${rate()&&!istInh(dr)?`<tr><td colspan="4" style="text-align:right"><b>Lohn nach Abzug</b> (${euro(lohn(r.reduce((s,x)=>s+entH(x),0)))} − ${euro(abzSum(ab))})</td><td><b>${euro(lohn(r.reduce((s,x)=>s+entH(x),0))-abzSum(ab))}</b></td></tr>`:""}</tbody></table>`;
   const dayTable=(title,list)=>{const dates=[...new Set(list.map(x=>x.date))].sort();if(!dates.length)return "";
     return `<h2 style="margin-top:12px">${title}</h2><table class="ov"><thead><tr><th>Datum</th><th>Tag</th><th>Touren</th><th>Stunden</th><th>Bemerkung</th></tr></thead><tbody>
     ${dates.map(ds=>{const day=list.filter(x=>x.date===ds).sort((a,b)=>(a.type==="Extra"?"99":a.start||"").localeCompare(b.type==="Extra"?"99":b.start||""));const t=day.filter(isWork);
       const bem=[...day.filter(x=>!isWork(x)).map(x=>x.type),feiertag(ds),...day.map(x=>x.note)].filter(Boolean).join(", ");
       return `<tr><td>${de(ds)}</td><td>${WD[parse(ds).getDay()]}</td><td class="wrap">${t.map(x=>`<span class="tag${kOf(x)?" k-"+kOf(x):""}">${esc(x.tour)}${kb(kOf(x))} <span class="times">${x.type==="Extra"?"+"+fmtH(entH(x)):x.start+"–"+x.end}</span></span>`).join(" ")}</td><td>${t.length?fmtH(hsum(t)):""}</td><td>${esc(bem)}</td></tr>`;}).join("")}
-    <tr><td colspan="3" style="text-align:right"><b>Summe ${title}</b></td><td><b>${fmtH(hsum(list))}</b></td><td>${eur(lohn(hsum(list)))}</td></tr></tbody></table>`;};
+    <tr><td colspan="3" style="text-align:right"><b>Summe ${title}</b></td><td><b>${fmtH(hsum(list))}</b></td><td>${istInh(dr)?"":eur(lohn(hsum(list)))}</td></tr></tbody></table>`;};
   const wk=r.filter(x=>!isSa(x)),sa=r.filter(isSa);
-  box.innerHTML=rAll.length?dayTable("Montag bis Freitag",wk)+dayTable("Samstag",sa)+(sa.length?`<div class="stat" style="display:inline-block;margin-top:8px">Gesamt <b>${fmtH(hsum(r))}</b> · <b>${eur(lohn(hsum(r)))}</b></div>`:"")+abzTable():'<div class="empty">Für diesen Fahrer ist in diesem Monat nichts eingetragen.</div>';}
+  box.innerHTML=rAll.length?dayTable("Montag bis Freitag",wk)+dayTable("Samstag",sa)+(sa.length?`<div class="stat" style="display:inline-block;margin-top:8px">Gesamt <b>${fmtH(hsum(r))}</b>${istInh(dr)?"":` · <b>${eur(lohn(hsum(r)))}</b>`}</div>`:"")+abzTable():'<div class="empty">Für diesen Fahrer ist in diesem Monat nichts eingetragen.</div>';}
 function pickDriver(id){$("flDriver").value=id;render();}
 // Stundenlohn je Jahr
+// Inhaber fahren selbst: Touren werden angezeigt, aber ohne Lohn, Urlaubskonto und Stundenzettel für den Steuerberater
+const istInh=id=>{const d=db.drivers.find(d=>d.id===id);return !!(d&&d.inhaber);};
 const rate=()=>{const y=($("flFrom").value||"").slice(0,4);return (db.wages||{})[y]||0;};
 const lohn=h=>Math.round(h*rate()*100)/100;
 const eur=v=>rate()?v.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})+" €":"";
@@ -564,7 +566,7 @@ function setVac(id,k,v){const d=db.drivers.find(d=>d.id===id);if(!d)return;
   else if(k==="urlaubAnspruch"){const n=parseFloat(String(v).replace(",","."));if(isNaN(n))delete d.urlaubAnspruch;else d.urlaubAnspruch=n;}
   else{if(v)d[k]=v;else delete d[k];}
   save();render();}
-function vacRows(y){return db.drivers.filter(d=>!(d.austritt&&d.austritt.slice(0,4)<y)&&!(d.eintritt&&d.eintritt.slice(0,4)>y)).map(d=>{const an=vacAnspruch(d,y),c=vacCarry(d.id,y),days=vacDays(d.id,y);
+function vacRows(y){return db.drivers.filter(d=>!d.inhaber&&!(d.austritt&&d.austritt.slice(0,4)<y)&&!(d.eintritt&&d.eintritt.slice(0,4)>y)).map(d=>{const an=vacAnspruch(d,y),c=vacCarry(d.id,y),days=vacDays(d.id,y);
   return {d,an,c,days,g:days.length,rest:an+c-days.length};});}
 function renderVac(){const y=vacYear(),rows=vacRows(y);
   const ys=new Set([String(new Date().getFullYear()-1),String(new Date().getFullYear()),String(new Date().getFullYear()+1)]);
@@ -662,7 +664,8 @@ $("btnExport").onclick=()=>{
   try{
   autoPlanMonth();render();
   const rowsAll=filtered(); const wb=XLSX.utils.book_new();
-  const drivers=$("flDriver").value?db.drivers.filter(d=>d.id===$("flDriver").value):db.drivers;
+  const drivers=($("flDriver").value?db.drivers.filter(d=>d.id===$("flDriver").value):db.drivers).filter(d=>!d.inhaber);
+  if(!drivers.length){showErr("Für den Inhaber gibt es keinen Stundenzettel.");return;}
   const f=$("flFrom").value,t=$("flTo").value;
   const monat=MON[+f.slice(5,7)-1]+" "+f.slice(0,4), zeitraum=monat+" ("+de(f)+" – "+de(t)+")";
   const summary=[["N&S Transport GbR – Übersicht"],["Monat",zeitraum],[],["Fahrer","Arbeitstage","Std. Mo–Fr","Std. Samstag","Std. gesamt","Std. Noweda","Std. Alliance","Lohn","Abzüge","Auszahlung","Urlaubstage","Krankheitstage","Urlaubsanspruch "+f.slice(0,4)+" (Tage)","Urlaub genommen bis "+de(t)+" (Tage)","Resturlaub (Tage)"]];
@@ -1014,6 +1017,14 @@ if(!db.seeded19){const t=db.tours.find(t=>t.name.replace(/\s/g,"").toUpperCase()
     eachDay("2025-01-01","2026-12-31",(ds,wd)=>{const v=planned(t,ds,wd);if(v)alt.push({id:uid(),driver:v.driver,date:ds,type:"Tour",tourId:t.id,tour:t.name,start:v.start,pause:v.pause,end:v.end,note:""});});
     db.entries.push(...alt);t.end="12:45";}
   db.seeded19=true;save();}
+// Samstagstouren 110 S und 921 P fährt ab 01.01.2027 vorerst der Inhaber (Herr Kahtan fährt samstags nicht mehr)
+if(!db.seeded20){const kha=db.drivers.find(d=>/khatan|kahtan/i.test(d.name));
+  const ts=db.tours.filter(t=>["110S","921P"].includes(t.name.replace(/\s/g,"").toUpperCase())&&kha&&stammAm(t,"2027-01-02")===kha.id&&!(t.wd&&t.wd[6]&&t.wd[6].driver)&&!(t.alt&&t.alt[6])&&!t.alt2);
+  if(ts.length){let n=db.drivers.find(d=>/tavana/i.test(d.name));
+    if(!n){n={id:uid(),anrede:"Herr",name:"Nader Tavana"};db.drivers.push(n);}
+    n.inhaber=true;
+    ts.forEach(t=>{t.hist=(t.hist||[]).filter(h=>h.from!=="2027-01-01");t.hist.push({from:"2027-01-01",driver:n.id});});}
+  db.seeded20=true;save();}
 
 }
 migrate();
