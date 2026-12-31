@@ -1008,6 +1008,12 @@ if(!db.seeded14){db.wages=Object.assign({"2026":13.9,"2027":14.6},db.wages||{});
  if(ch)save();}
 // Touren, deren Stammfahrer gelöscht wurde, gelten als ohne Stammfahrer
 db.tours.forEach(t=>{if(t.driver&&!db.drivers.some(d=>d.id===t.driver))t.driver="";if(t.hist)t.hist=t.hist.filter(h=>db.drivers.some(d=>d.id===h.driver));});
+// 110 S dauert ab 01.01.2027 1:45 Std. (11:00–12:45 statt 13:15). Bis 31.12.2026 bleiben die bisherigen Zeiten als feste Einträge erhalten
+if(!db.seeded19){const t=db.tours.find(t=>t.name.replace(/\s/g,"").toUpperCase()==="110S");
+  if(t&&t.start==="11:00"&&t.end==="13:15"){const alt=[];
+    eachDay("2025-01-01","2026-12-31",(ds,wd)=>{const v=planned(t,ds,wd);if(v)alt.push({id:uid(),driver:v.driver,date:ds,type:"Tour",tourId:t.id,tour:t.name,start:v.start,pause:v.pause,end:v.end,note:""});});
+    db.entries.push(...alt);t.end="12:45";}
+  db.seeded19=true;save();}
 
 }
 migrate();
